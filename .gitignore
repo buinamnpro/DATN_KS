@@ -1,0 +1,17 @@
+# Tài liệu học tập cá nhân (bài giảng), không đưa vào repo
+tài liệu học */
+
+# Bí mật / cấu hình máy cá nhân (CLAUDE.md mục 12)
+local.properties
+appsettings.Development.json
+*.keystore
+*.jks
+google-services.json
+
+# Build và IDE
+build/
+.gradle/
+.kotlin/
+.idea/
+*.iml
+.DS_Store
