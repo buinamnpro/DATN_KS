@@ -34,6 +34,10 @@ android {
     buildFeatures {
         compose = true
     }
+    // Không nén file mô hình .task trong APK để MediaPipe đọc trực tiếp (nhanh, ít RAM hơn).
+    androidResources {
+        noCompress += "task"
+    }
 }
 
 dependencies {
@@ -45,6 +49,13 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    // Camera + AI đo khoảng cách (CLAUDE.md mục 4, 6)
+    implementation(libs.androidx.camera.core)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
+    implementation(libs.mlkit.face.detection)
+    implementation(libs.mediapipe.tasks.vision)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
