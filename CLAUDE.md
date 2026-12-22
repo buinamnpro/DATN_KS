@@ -43,8 +43,8 @@ Một ứng dụng Android tạo **không gian xem video an toàn cho trẻ em**
 | AI trên thiết bị | Google ML Kit Face Detection; MediaPipe Tasks – Face Landmarker (có điểm mống mắt) |
 | Phát video | Thư viện `android-youtube-player` (dựa trên YouTube IFrame Player API) |
 | Giọng nói | Android TextToSpeech, tiếng Việt |
-| Server | ASP.NET Core Web API (.NET 8), Entity Framework Core, JWT |
-| CSDL | MySQL (Pomelo.EntityFrameworkCore.MySql) |
+| Server | ASP.NET Core Web API (.NET 10 LTS), Entity Framework Core 10, JWT |
+| CSDL | MySQL 8 (MySql.EntityFrameworkCore – driver chính thức của MySQL) |
 | Thông báo | Firebase Cloud Messaging |
 | Triển khai | IIS hoặc Apache/Nginx reverse proxy, HTTPS; app đóng gói APK |
 
@@ -61,7 +61,13 @@ Một ứng dụng Android tạo **không gian xem video an toàn cho trẻ em**
 
 - Mobile theo **MVVM** (ViewModel + StateFlow), DI bằng Hilt.
 - **`DistanceMonitor` là module độc lập**: đầu vào là khung hình camera, đầu ra là `Flow<DistanceReading>` (khoảng cách cm, phương pháp, độ tin cậy, thời điểm). Không phụ thuộc vào giao diện, để sau này dùng lại cho chế độ chạy nền.
-- Server chia lớp: Controller → Service → Repository/EF Core. Mỗi nhóm chức năng là một nhóm API riêng (thể hiện SOA).
+- Server theo **kiến trúc phân lớp gọn**: `Controller → Service → DbContext (EF Core) → MySQL` (đã chốt 2026-12-21).
+  - **Controller**: nhận request HTTP, kiểm tra dữ liệu vào, trả JSON qua **DTO** (không trả entity, để không lộ `PasswordHash`).
+  - **Service**: toàn bộ logic nghiệp vụ (các BR trong đặc tả). Mỗi service có **interface** (`IAuthService`…) và được tiêm qua **Dependency Injection** → unit test độc lập được.
+  - **Data**: `DbContext` + entity + migration (code-first). **Không viết lớp Repository riêng**: `DbContext` của EF Core vốn đã là Repository + Unit of Work, bọc thêm chỉ lặp code (YAGNI).
+  - **SOA**: 6 nhóm dịch vụ RESTful – Auth, Children, Devices, Videos, Sessions, Reports; Firebase là dịch vụ bên ngoài.
+  - Không dùng: Clean Architecture nhiều project, microservices, Docker, Redis, hàng đợi tin nhắn (quá nặng cho 1 người/10 tuần).
+  - Cấu trúc thư mục: `/server/SafeEyes.Api/{Controllers,Services,Data,Dtos}`, `Program.cs`, `appsettings*.json`; test ở `/server/SafeEyes.Api.Tests`.
 
 ## 6. Ước lượng khoảng cách (phần "điểm mới" của đề tài)
 
@@ -74,14 +80,11 @@ Dùng mô hình camera lỗ kim: `D = f_px × W_thật / w_px`.
 
 **Tiết kiệm pin:** độ phân giải phân tích thấp (~320×240), chỉ phân tích 2–5 khung hình/giây, dừng camera khi video tạm dừng hoặc app ra nền.
 
-## 7. Dữ liệu (bản nháp, có thể chỉnh)
+## 7. Dữ liệu
 
-- `ParentAccount` (Id, Email, PasswordHash, Pin, CreatedAt)
-- `ChildProfile` (Id, ParentId, Name, BirthYear, DistanceThresholdCm = 30, DailyLimitMinutes, BreakIntervalMinutes = 20)
-- `Device` (Id, ChildId, PairingCode, FcmToken, LastSeenAt)
-- `AllowedVideo` (Id, ChildId, YoutubeVideoId hoặc ChannelId, Title, ThumbnailUrl, AddedAt)
-- `WatchSession` (Id, ChildId, VideoId, StartAt, EndAt, WatchedSeconds, AvgDistanceCm)
-- `AlertEvent` (Id, SessionId, Type [TooClose | TimeLimit | Break], OccurredAt, DistanceCm, DurationSeconds)
+Thiết kế CSDL đã duyệt (9 bảng, ERD, từ điển dữ liệu): **`docs/specs/01-thiet-ke-csdl.md`** – đây là nguồn chính, đổi CSDL phải sửa file đó trước.
+
+`ParentAccount`, `ParentDevice`, `ChildProfile`, `PairingCode`, `Device`, `AllowedVideo`, `WatchSession`, `AlertEvent` [TooClose | NoFace | Break | TimeLimit], `TimeExtension`.
 
 ## 8. API (bản nháp)
 
@@ -141,3 +144,14 @@ Tạo **app thử nghiệm tối giản** trong `/android-app`:
 4. Ghi mỗi lần đo ra file CSV.
 
 Tiêu chí đạt: sai số ≤ ~5 cm ở 30 cm sau hiệu chuẩn; video dừng/phát đúng; app chạy liên tục 30 phút không lỗi.
+
+## 14. Quy trình làm theo đặc tả (bắt buộc với agent)
+
+Đặc tả nằm ở `docs/specs/` (mẫu: `_template.md`; quyết định nền tảng: `00-tong-quan.md`; mỗi UC một file `UCx-*.md`).
+
+1. **Chưa có đặc tả "✅ Đã duyệt" thì chưa code** chức năng đó (sửa lỗi nhỏ, thử nghiệm kỹ thuật thì được).
+2. Trước khi code: đọc `00-tong-quan.md` và đặc tả của UC. Chỗ nào mơ hồ hoặc có nhiều cách hiểu → **ghi vào "Câu hỏi còn mở" và hỏi tôi**, không tự đoán. Hỏi gọn, có phương án đề xuất.
+3. **Chỉ làm đúng đặc tả.** Thấy cần thêm/đổi gì → đề xuất, chờ tôi đồng ý, **sửa đặc tả trước** (ghi vào mục "Thay đổi"), rồi mới code.
+4. Mỗi **tiêu chí chấp nhận** phải có cách kiểm tra (unit test / thử trên thiết bị / gọi API). Chỉ tích ✅ khi đã kiểm tra thật; báo lại cho tôi theo từng tiêu chí (đạt / đạt một phần / chưa làm).
+5. Đặc tả viết bằng tiếng Việt, mục 1 theo **bảng đặc tả Use Case** để chép sang báo cáo khóa luận.
+6. Code và đặc tả phải khớp nhau: đổi code làm lệch đặc tả thì cập nhật đặc tả trong cùng commit.
