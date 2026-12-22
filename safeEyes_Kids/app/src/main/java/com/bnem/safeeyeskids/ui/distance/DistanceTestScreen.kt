@@ -142,11 +142,14 @@ private fun DistanceMeasureContent(modifier: Modifier) {
     ) {
         Text("Thử nghiệm đo khoảng cách – so sánh A & B", style = MaterialTheme.typography.titleMedium)
 
+        // Thử nghiệm: ngồi gần 3 giây → dừng video + nhắc bằng giọng nói.
+        GuardedVideoPlayer(monitor, Modifier.fillMaxWidth())
+
         FrontCameraView(
             analyzer = analyzer,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(200.dp)
+                .height(160.dp)
                 .clip(RoundedCornerShape(16.dp)),
         )
 

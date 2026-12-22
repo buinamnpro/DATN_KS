@@ -11,6 +11,7 @@ composeBom = "2026.02.01"
 camerax = "1.7.0"
 mlkitFaceDetection = "16.1.7"
 mediapipeTasksVision = "1.4.0"
+androidYoutubePlayer = "13.1.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -37,6 +38,7 @@ androidx-camera-view = { group = "androidx.camera", name = "camera-view", versio
 mlkit-face-detection = { group = "com.google.mlkit", name = "face-detection", version.ref = "mlkitFaceDetection" }
 # MediaPipe Face Landmarker: 478 điểm trên mặt, gồm 10 điểm mống mắt (phương pháp B)
 mediapipe-tasks-vision = { group = "com.google.mediapipe", name = "tasks-vision", version.ref = "mediapipeTasksVision" }
+android-youtube-player = { group = "com.pierfrancescosoffritti.androidyoutubeplayer", name = "core", version.ref = "androidYoutubePlayer" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
