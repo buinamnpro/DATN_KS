@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="SafeEyes.Api.Tests/SafeEyes.Api.Tests.csproj" />
+  <Project Path="SafeEyes.Api/SafeEyes.Api.csproj" />
+</Solution>
